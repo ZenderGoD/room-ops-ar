@@ -1,0 +1,8 @@
+.DS_Store
+build/
+*.xcodeproj/
+*.xcworkspace/
+DerivedData/
+Local.xcconfig
+*.ipa
+*.dSYM/

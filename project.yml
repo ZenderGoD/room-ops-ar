@@ -1,0 +1,56 @@
+name: RoomOpsAR
+options:
+  bundleIdPrefix: com.roomops
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    MARKETING_VERSION: "1.1"
+    CURRENT_PROJECT_VERSION: "2"
+targets:
+  RoomOpsAR:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Sources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.zendergod.arfps
+        PRODUCT_NAME: "Room Ops AR"
+        INFOPLIST_KEY_CFBundleDisplayName: "Room Ops AR"
+        INFOPLIST_KEY_NSCameraUsageDescription: "Room Ops AR uses your camera for live AR tactical gameplay and real-world target tracking."
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Room Ops AR uses your local Wi-Fi and Apple peer-to-peer networking to connect nearby iPhones and iPads for 2–8 player AR laser-tag matches."
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIRequiresFullScreen: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationLandscapeRight UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationPortrait"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationLandscapeRight UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown"
+        GENERATE_INFOPLIST_FILE: YES
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: "Room Ops AR"
+        NSCameraUsageDescription: "Room Ops AR uses your camera for live AR tactical gameplay and real-world target tracking."
+        NSLocalNetworkUsageDescription: "Room Ops AR uses your local Wi-Fi and Apple peer-to-peer networking to connect nearby iPhones and iPads for 2–8 player AR laser-tag matches."
+        NSBonjourServices:
+          - "_roomops-ar._tcp"
+        UIStatusBarHidden: true
+        UIRequiresFullScreen: true
+        UILaunchScreen: {}
+        CFBundleURLTypes:
+          - CFBundleURLName: com.zendergod.arfps
+            CFBundleURLSchemes:
+              - roomops
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationLandscapeRight
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationLandscapeRight
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
