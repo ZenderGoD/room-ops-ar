@@ -6,3 +6,8 @@ DerivedData/
 Local.xcconfig
 *.ipa
 *.dSYM/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
