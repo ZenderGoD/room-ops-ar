@@ -9,8 +9,8 @@ Point your iPhone, iPad, or Android phone down your hallway, room, or office —
 ## Features
 
 - **3 Playable Modes (iOS + Android):**
-  1. **Bot Breach (Solo AR):** Armored drones anchor inside your real room (ARKit 3D + person depth occlusion on iOS; gyro-projected tactical drones over live CameraX on Android), strafe around you, telegraph attacks, fire back, and burst into sparks.
-  2. **Live Tag (Camera Laser Tag):** On-device **Apple Vision** (`VNDetectHumanRectanglesRequest`) on iOS and **ML Kit Pose Detection** on Android lock onto real people with body hits and gold headshot multipliers.
+  1. **Bot Breach (Solo AR with Real-World Cover):** 3-layer physical cover engine on iOS — LiDAR scene mesh occlusion & physics (Pro models), auto-detected ARKit wall/desk plane occluders, plus **1-tap `TAG CHAIR COVER`** to lock a solid occlusion + physics box onto any chair/sofa! Drones hide behind real furniture, telegraph with a visible red laser beam, and fire **dodgable 3D plasma bolts** that spark off your chair (`IN COVER` shield badge, `0` damage) — and your own shots spark off cover unless you peek out! (Android uses gyro-projected drones over live CameraX.)
+  2. **Live Tag (Camera Laser Tag with Pixel-Accurate Cover):** On-device **Apple Vision** + **ARKit Person Segmentation Matte** (iOS) and **ML Kit Pose Detection** (Android) lock onto real people with body hits and gold headshot multipliers — on iOS, shooting a chair/table blocking someone's torso triggers **`BLOCKED BY COVER`** instead of shooting through furniture.
   3. **Area Ops (2–8 Players, FFA or Squads — Cross-Platform):** Zero-server local-area multiplayer over **`_roomops-ar._tcp`** (Bonjour / Android NSD) + **4-byte big-endian length-prefixed JSON over `TCP_NODELAY` sockets**.
 - **Low-Latency Local-Area Networking (Inspired by [ALO](https://github.com/theShyamsindhia/ALO)):**
   - **iOS ↔ Android cross-play:** Same Wi-Fi network or one friend's phone hotspot — zero cloud servers, zero accounts, sub-15 ms LAN latency.

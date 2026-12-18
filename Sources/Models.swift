@@ -13,9 +13,9 @@ enum GameMode: String, CaseIterable, Identifiable {
     var subtitle: String {
         switch self {
         case .botBreach:
-            return "Fight 3D tactical drones anchored in your real room"
+            return "Fight 3D drones with real chair/wall cover & dodgable plasma fire"
         case .liveTag:
-            return "Solo camera laser tag with live person & headshot lock"
+            return "Solo camera laser tag with pixel-accurate person cover & headshots"
         case .areaOps:
             return "Real-time 2–8 player local-area FFA or Squads (Wi-Fi + Apple P2P)"
         }
@@ -114,6 +114,7 @@ struct HitFeedback: Equatable {
     let id = UUID()
     let isHeadshot: Bool
     let isKill: Bool
+    let isCoverBlock: Bool
     let label: String
 }
 
@@ -135,6 +136,15 @@ final class GameStore: ObservableObject {
     @Published var reloadProgress: Double = 0
     @Published var isADS: Bool = false
     @Published var isFiring: Bool = false
+
+    // Real-world cover state (v2)
+    @Published var isInCover: Bool = false
+    @Published var coverSurfaceCount: Int = 0
+    @Published var showCoverGrid: Bool = false
+    @Published var centerPixelIsPerson: Bool? = nil
+    @Published var shotsBlockedByCover: Int = 0
+    @Published var enemyBoltsBlocked: Int = 0
+    @Published var tagCoverTriggerCount: Int = 0
 
     @Published var kills: Int = 0
     @Published var headshots: Int = 0
@@ -168,7 +178,7 @@ final class GameStore: ObservableObject {
     }
 
     var xpEarned: Int {
-        kills * 15 + headshots * 10 + (phase == .victory ? 30 : 10)
+        kills * 15 + headshots * 10 + enemyBoltsBlocked * 5 + (phase == .victory ? 30 : 10)
     }
 
     var rankedPlayers: [AreaPlayer] {
@@ -215,7 +225,7 @@ final class GameStore: ObservableObject {
                     self.triggerDamageFX(amount: dmg, killed: killed)
                 } else {
                     self.sound.playHit(headshot: isHead, killed: killed)
-                    self.showHitBanner(isHead: isHead, isKill: killed, label: isHead ? "HEADSHOT" : (killed ? "ELIMINATED" : "TAG -\(dmg)"))
+                    self.showHitBanner(isHead: isHead, isKill: killed, isCover: false, label: isHead ? "HEADSHOT" : (killed ? "ELIMINATED" : "TAG -\(dmg)"))
                 }
             }
         }
@@ -229,6 +239,11 @@ final class GameStore: ObservableObject {
     func joinAreaRoom(_ room: DiscoveredRoom) {
         mode = .areaOps
         area.join(room: room, playerName: callsign)
+    }
+
+    func triggerTagCover() {
+        tagCoverTriggerCount += 1
+        sound.playCoverTagged()
     }
 
     func startMatch(selectedMode: GameMode? = nil) {
@@ -256,15 +271,18 @@ final class GameStore: ObservableObject {
         isADS = false
         isFiring = false
         showScoreboard = false
+        isInCover = false
+        shotsBlockedByCover = 0
+        enemyBoltsBlocked = 0
         kills = 0
         headshots = 0
         shotsFired = 0
         shotsHit = 0
         score = 0
-        timeRemaining = networkDriven ? 90 : 60
+        timeRemaining = networkDriven ? 90 : 75
         damageFlashOpacity = 0
         hitFeedback = nil
-        killFeed = ["DEPLOYED · \(mode.rawValue.uppercased())"]
+        killFeed = ["DEPLOYED · \(mode.rawValue.uppercased()) · USE COVER!"]
         phase = .playing
         sound.playDeploy()
         if !networkDriven {
@@ -381,10 +399,24 @@ final class GameStore: ObservableObject {
         showHitBanner(
             isHead: headshot,
             isKill: killed,
+            isCover: false,
             label: headshot ? "HEADSHOT +\(pts)" : (killed ? "ELIMINATED +\(pts)" : "+\(pts)")
         )
         if mode != .areaOps && kills >= mode.targetKills {
             finishMatch(victory: true)
+        }
+    }
+
+    func registerCoverBlock(byEnemy: Bool) {
+        sound.playCoverBlock()
+        if byEnemy {
+            enemyBoltsBlocked += 1
+            pushFeed("COVER BLOCKED ENEMY LASER!")
+            showHitBanner(isHead: false, isKill: false, isCover: true, label: "COVER SAVED YOU")
+        } else {
+            shotsBlockedByCover += 1
+            pushFeed("SHOT BLOCKED BY COVER — PEEK OUT!")
+            showHitBanner(isHead: false, isKill: false, isCover: true, label: "BLOCKED BY COVER")
         }
     }
 
@@ -420,11 +452,11 @@ final class GameStore: ObservableObject {
         isRespawning = !me.isAlive
     }
 
-    private func showHitBanner(isHead: Bool, isKill: Bool, label: String) {
-        let fb = HitFeedback(isHeadshot: isHead, isKill: isKill, label: label)
+    private func showHitBanner(isHead: Bool, isKill: Bool, isCover: Bool, label: String) {
+        let fb = HitFeedback(isHeadshot: isHead, isKill: isKill, isCoverBlock: isCover, label: label)
         hitFeedback = fb
         let currentId = fb.id
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.60) { [weak self] in
             if self?.hitFeedback?.id == currentId {
                 self?.hitFeedback = nil
             }
@@ -442,6 +474,11 @@ final class GameStore: ObservableObject {
             let dy = center.y - person.headPoint.y
             let isHead = hypot(dx, dy) <= headRadius
             if isHead || expanded.contains(center) {
+                // Pixel-accurate cover check: if a chair/table is in front of the person at center pixel, block the shot!
+                if centerPixelIsPerson == false {
+                    registerCoverBlock(byEnemy: false)
+                    return
+                }
                 let dmg = isHead ? Int(Double(weapon.damage) * 1.8) : weapon.damage
                 shotsHit += 1
                 if mode == .areaOps {
@@ -454,7 +491,7 @@ final class GameStore: ObservableObject {
         }
     }
 
-    private func pushFeed(_ entry: String) {
+    func pushFeed(_ entry: String) {
         killFeed.insert(entry, at: 0)
         if killFeed.count > 3 {
             killFeed = Array(killFeed.prefix(3))
